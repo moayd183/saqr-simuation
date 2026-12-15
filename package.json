@@ -1,0 +1,10 @@
+{
+  "name": "saqr-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Saqr robot soccer simulator with online rooms (1v1 and 2v2)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}

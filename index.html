@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Saqr simulator</title>
+<title>Saqr simulator · online</title>
 <meta name="claude:search" content="A 1v1 robot soccer simulator on the official MRC field, playable on a phone: drive the Saqr mecanum robot with an on-screen joystick, rotate, and fire its rubber-band shooter against an AI-driven red robot. 3D models, real physics, goals, a match clock and sounds. Like a small robot football driving game or practice trainer.">
 <style>
 :root{color-scheme:dark;--bg:#0f1218;--ink:#f1f3f8;--mute:#9aa3b8;--blue:#2d5bff;--red:#d8261c;--yel:#f2c200;--panel:rgba(14,17,24,.82)}
@@ -32,6 +32,16 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 #play{width:100%;margin-top:16px;background:var(--blue);color:#fff;font-size:20px;padding:14px;border-radius:14px}
 #play:disabled{opacity:.5}
 #load{color:var(--mute);font-size:14px;margin-top:8px;text-align:center}
+.modes{margin:0 0 6px}.modes .btn{flex:1}
+#menuCard.pane-ai .onOnly,#menuCard.pane-online .aiOnly{display:none!important}
+.inp{width:100%;min-height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;padding:8px 12px}
+.bigbtn{width:100%;margin-top:12px;background:var(--blue);color:#fff;font-size:19px;padding:13px;border-radius:14px;font-weight:700}
+.joinrow{display:flex;gap:8px;margin-top:10px}.joinrow .inp{text-transform:uppercase;letter-spacing:3px;text-align:center;font-weight:700}
+.roomline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}.roomline b{font-size:28px;letter-spacing:4px;color:var(--yel)}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}.team h3{margin:4px 0 6px;font-size:16px}.tb h3{color:#7aa2ff}.tr h3{color:#ff7a6e}
+.slot{display:block;width:100%;text-align:start;margin:0 0 6px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.07);min-height:44px;font-size:15px}
+.slot:disabled{cursor:default}.slot.me{outline:2px solid var(--yel)}.slot.empty{color:var(--mute);border:1px dashed rgba(255,255,255,.2);background:none}
+.lmsg{color:var(--mute);font-size:14px;margin:8px 0 0;text-align:center}#leaveRoom{margin-top:8px;width:100%}
 .keys{color:var(--mute);font-size:13px;margin-top:10px;text-align:center}
 .card{position:relative}.lang{position:absolute;top:14px;inset-inline-end:14px;display:flex;gap:4px}.lang .btn{min-height:32px;padding:4px 12px;font-size:13px}
 .card[dir=rtl] .row span{font-size:16px}
@@ -43,11 +53,30 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
     <div class="lang"><button class="btn" data-l="ar">عربي</button><button class="btn" data-l="en">English</button></div>
     <h1 data-t="title">Saqr Simulator</h1>
     <p class="sub" data-t="sub">1v1 · official MRC field</p>
-    <div class="row"><span data-t="opp">Opponent</span><div class="seg" id="oOpp"><button class="btn on" data-v="B" data-t="B">Arrow</button><button class="btn" data-v="A" data-t="A">Bulldozer</button><button class="btn" data-v="C" data-t="C">Hawk</button></div></div>
+    <div class="seg modes" id="oPane"><button class="btn" data-v="ai" data-t="vsAi">vs Computer</button><button class="btn" data-v="online" data-t="online">Online</button></div>
+    <div id="onPane" class="onOnly">
+      <div class="row"><span data-t="nick">Name</span><input id="nick" class="inp" maxlength="14" autocomplete="off"></div>
+      <div class="row"><span data-t="robot">Robot</span><div class="seg" id="oBot"><button class="btn" data-v="E" data-t="E">Saqr</button><button class="btn" data-v="B" data-t="B">Arrow</button><button class="btn" data-v="A" data-t="A">Bulldozer</button><button class="btn" data-v="C" data-t="C">Hawk</button></div></div>
+      <div id="netStart">
+        <div class="row"><span data-t="size">Mode</span><div class="seg" id="oSize"><button class="btn" data-v="2" data-t="s2">1 v 1</button><button class="btn" data-v="4" data-t="s4">2 v 2</button></div></div>
+        <button id="mkRoom" class="bigbtn" data-t="mk">Create room</button>
+        <div class="joinrow"><input id="code" class="inp" maxlength="4" autocomplete="off" autocapitalize="characters" dir="ltr"><button id="joinRoom" class="btn on" data-t="join">Join</button></div>
+      </div>
+      <div id="lobby" hidden>
+        <div class="roomline"><span data-t="room">Room</span> <b id="roomCode" dir="ltr"></b> <button id="share" class="btn" data-t="share">Copy link</button></div>
+        <div class="teams"><div class="team tb"><h3 data-t="blueT">Blue</h3><div id="slotsB"></div></div><div class="team tr"><h3 data-t="redT">Red</h3><div id="slotsR"></div></div></div>
+        <p id="lobbyMsg" class="lmsg"></p>
+        <button id="startOnline" class="bigbtn" data-t="start">Start match</button>
+        <button id="leaveRoom" class="btn" data-t="leave">Leave</button>
+      </div>
+      <div id="netStatus" class="lmsg"></div>
+    </div>
+
+    <div class="row aiOnly"><span data-t="opp">Opponent</span><div class="seg" id="oOpp"><button class="btn on" data-v="B" data-t="B">Arrow</button><button class="btn" data-v="A" data-t="A">Bulldozer</button><button class="btn" data-v="C" data-t="C">Hawk</button></div></div>
     <div class="row"><span data-t="lvl">Level</span><div class="seg" id="oLvl"><button class="btn" data-v="0" data-t="easy">Easy</button><button class="btn on" data-v="1" data-t="normal">Normal</button><button class="btn" data-v="2" data-t="hard">Hard</button></div></div>
     <div class="row"><span data-t="time">Match</span><div class="seg" id="oTime"><button class="btn" data-v="60" data-t="m1">1 min</button><button class="btn on" data-v="120" data-t="m2">2 min</button><button class="btn" data-v="300" data-t="m5">5 min</button></div></div>
     <div class="row"><span data-t="ctl">Control</span><div class="seg" id="oCtl"><button class="btn on" data-v="screen" data-t="cScreen">Easy (screen)</button><button class="btn" data-v="robot" data-t="cRobot">Real robot</button></div></div>
-    <button id="play" disabled>…</button>
+    <button id="play" class="aiOnly" disabled>…</button>
     <div id="load"></div>
     <div class="keys" data-t="keys"></div>
   </div>
@@ -3796,7 +3825,8 @@ void main() {
 const {THREE, GLTFLoader, RoomEnvironment, toCreasedNormals} = window.T3;
 const $ = id => document.getElementById(id);
 // ================= settings (remembered) =================
-let S = {opp: 'B', lvl: 1, time: 120, ctl: 'screen', cam: 0, snd: true, lang: 'ar'};
+let S = {opp: 'B', lvl: 1, time: 120, ctl: 'screen', cam: 0, snd: true, lang: 'ar', pane: 'ai', bot: 'E', size: 2, nick: ''};
+const NET = {ws: null, id: null, room: null, lobby: null, role: null, snap: null, snapAt: 0, applied: null, sendT: 0, inT: 0, shoot: false};
 try { Object.assign(S, JSON.parse(localStorage.getItem('saqrSim2') || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem('saqrSim2', JSON.stringify(S)); } catch (e) {} };
 const seg = (id, key, num) => { const el = $(id); el.querySelectorAll('button').forEach(b => { b.classList.toggle('on', String(S[key]) === b.dataset.v); b.onclick = () => { S[key] = num ? +b.dataset.v : b.dataset.v; el.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); save(); }; }); };
@@ -3808,7 +3838,13 @@ const TXT = {
     goal: 'GOAL!', saqrScores: 'Saqr scores', redScores: 'RED scores', keepGoing: 'keep going', ready: 'get ready', go: 'GO', win: 'Saqr wins!', lose: 'Red wins this time', draw: 'Draw',
     stats: (a, b) => `Shots on the ball: you ${a} · opponent ${b}`, cams: ['Broadcast', 'Top', 'Driver'],
     hintS: 'Left: move · Right: point where to face', hintR: 'Left: drive · Right: turn', hintK: 'WASD move · Q/E turn · Space shoot · C camera', hintKR: 'W/S forward · A/D strafe · Q/E turn · Space shoot',
-    loadM: (n, p) => `Loading ${n} ${p}`, loadFail: 'Could not load the robot models. Refresh to try again.', names: {E: 'Saqr', A: 'Bulldozer', B: 'Arrow', C: 'Hawk'}},
+    loadM: (n, p) => `Loading ${n} ${p}`, loadFail: 'Could not load the robot models. Refresh to try again.', names: {E: 'Saqr', A: 'Bulldozer', B: 'Arrow', C: 'Hawk'}, E: 'Saqr',
+    vsAi: 'vs Computer', online: 'Online', nick: 'Name', robot: 'Robot', size: 'Mode', s2: '1 v 1', s4: '2 v 2', mk: 'Create room', join: 'Join', codePh: 'Room code',
+    room: 'Room', share: 'Copy link', copied: 'Link copied', start: 'Start match', leave: 'Leave room', waitHost: 'Waiting for the host to start…', empty: 'Empty · computer plays',
+    you: '(you)', blueT: 'Blue', redT: 'Red', connecting: 'Connecting…', noServer: 'Online play works from the website link only.', netErr: 'Connection lost. Try again.',
+    full: 'This room is full', noRoom: 'Room not found', busy: 'The match in this room already started', closed: 'The host left, so the room closed',
+    keepOpen: 'Keep this page open during the match: your phone runs it.', tapSlot: 'Tap an empty slot to switch.', weWin: 'Your team wins!', weLose: 'The other team wins', blueScores: 'Blue scores',
+    toLobby: 'Back to room', statsT: (a, b) => `Shots on the ball: your team ${a} · other team ${b}`, nameNeeded: 'Write your name first', codeNeeded: 'Write the room code'},
   ar: {title: 'محاكي صقر', sub: '1 ضد 1 · ملعب MRC الرسمي', opp: 'الخصم', lvl: 'المستوى', time: 'وقت المباراة', ctl: 'التحكم', B: 'السهم', A: 'البلدوزر', C: 'الشاهين',
     easy: 'سهل', normal: 'متوسط', hard: 'صعب', m1: 'دقيقة', m2: 'دقيقتين', m5: '5 دقايق', cScreen: 'سهل (حسب الشاشة)', cRobot: 'زي الروبوت الحقيقي', play: 'ابدأ', loading: 'جاري التحميل…',
     keys: 'السهل: الجويستك اليسار يحرك صقر بنفس اتجاه دفّتك على الشاشة، واليمين توجّه فيه وجهه. الحقيقي: نفس تحكم الفيرموير. الكيبورد: WASD و Q/E والمسافة.',
@@ -3816,7 +3852,13 @@ const TXT = {
     goal: 'قووول!', saqrScores: 'صقر سجّل', redScores: 'الأحمر سجّل', keepGoing: 'كمّل', ready: 'استعد', go: 'انطلق', win: 'فاز صقر!', lose: 'فاز الأحمر هالمرة', draw: 'تعادل',
     stats: (a, b) => `الشوتات على الكورة: أنت ${a} · الخصم ${b}`, cams: ['بث', 'من فوق', 'سائق'],
     hintS: 'اليسار: حركة · اليمين: وجّه صقر', hintR: 'اليسار: قيادة · اليمين: لف', hintK: 'WASD حركة · Q/E لف · المسافة شوت · C الكاميرا', hintKR: 'W/S قدام وورا · A/D جنب · Q/E لف · المسافة شوت',
-    loadM: (n, p) => `تحميل ${n} ${p}`, loadFail: 'ما قدرنا نحمّل الروبوتات. حدّث الصفحة وجرب مرة ثانية.', names: {E: 'صقر', A: 'البلدوزر', B: 'السهم', C: 'الشاهين'}},
+    loadM: (n, p) => `تحميل ${n} ${p}`, loadFail: 'ما قدرنا نحمّل الروبوتات. حدّث الصفحة وجرب مرة ثانية.', names: {E: 'صقر', A: 'البلدوزر', B: 'السهم', C: 'الشاهين'}, E: 'صقر',
+    vsAi: 'ضد الكمبيوتر', online: 'أونلاين', nick: 'اسمك', robot: 'روبوتك', size: 'النوع', s2: '1 ضد 1', s4: '2 ضد 2', mk: 'إنشاء غرفة', join: 'دخول', codePh: 'رمز الغرفة',
+    room: 'الغرفة', share: 'نسخ الرابط', copied: 'تم نسخ الرابط', start: 'ابدأ المباراة', leave: 'اطلع من الغرفة', waitHost: 'بانتظار صاحب الغرفة يبدأ…', empty: 'فاضي · يلعب الكمبيوتر',
+    you: '(أنت)', blueT: 'الأزرق', redT: 'الأحمر', connecting: 'جاري الاتصال…', noServer: 'اللعب أونلاين يشتغل من رابط الموقع بس.', netErr: 'انقطع الاتصال، جرّب مرة ثانية.',
+    full: 'الغرفة مليانة', noRoom: 'ما لقينا الغرفة', busy: 'المباراة في هالغرفة بدأت', closed: 'صاحب الغرفة طلع وانقفلت الغرفة',
+    keepOpen: 'خلّ الصفحة مفتوحة وقت المباراة لأن جوالك هو اللي يشغّلها.', tapSlot: 'اضغط على مكان فاضي عشان تنتقل له.', weWin: 'فاز فريقك!', weLose: 'فاز الفريق الثاني', blueScores: 'الأزرق سجّل',
+    toLobby: 'ارجع للغرفة', statsT: (a, b) => `الشوتات على الكورة: فريقك ${a} · الفريق الثاني ${b}`, nameNeeded: 'اكتب اسمك أول', codeNeeded: 'اكتب رمز الغرفة'},
 };
 const tr = k => (TXT[S.lang] || TXT.en)[k];
 let ready = false;
@@ -3829,8 +3871,13 @@ function applyLang() {
   $('play').textContent = ready ? tr('play') : tr('loading');
   $('gR').textContent = S.ctl === 'screen' ? tr('aim') : tr('turn');
   if ($('camLbl')) $('camLbl').textContent = tr('cams')[S.cam];
+  $('code').placeholder = tr('codePh'); $('nick').placeholder = tr('nick');
+  $('menuCard').classList.toggle('pane-ai', S.pane !== 'online'); $('menuCard').classList.toggle('pane-online', S.pane === 'online');
+  if (NET.lobby) renderLobby();
+  if (G && G.cfg && G.cfg.online) { $('hud').querySelector('[data-t=blue]').textContent = tr('blueT'); $('hud').querySelector('[data-t=red]').textContent = tr('redT'); }
 }
 document.querySelectorAll('.lang .btn').forEach(b => b.onclick = () => { S.lang = b.dataset.l; save(); applyLang(); setHint?.(); });
+seg('oPane', 'pane'); $('oPane').addEventListener('click', () => applyLang()); seg('oBot', 'bot'); seg('oSize', 'size', 1);
 seg('oOpp', 'opp'); seg('oLvl', 'lvl', 1); seg('oTime', 'time', 1); seg('oCtl', 'ctl'); $('oCtl').addEventListener('click', () => applyLang());
 
 // ================= field + physics constants (official MRC) =================
@@ -3854,12 +3901,24 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const gauss = () => { let u = 0; for (let i = 0; i < 4; i++) u += Math.random(); return (u - 2) * 0.866; };
 
 let G = null;   // game state
-function newGame() {
+function makeAI(b, lvl) {   // a computer driver for this robot (also takes over when an online player leaves)
+  const L = LVL[lvl]; b.kind = 'ai'; b.vmax = TYPE[b.model].vmax * L.sp; b.skill = L.skill; b.react = L.react; b.nextThink = 0; b.aimErr = 0; b.panic = 0;
+}
+function newGame(cfg) {
+  cfg = cfg || {slots: [{team: 'blue', model: 'E', kind: 'me'}, {team: 'red', model: S.opp, kind: 'ai'}], lvl: S.lvl, time: S.time};
   const mk = (model, team, x, y, h) => ({model, team, ...TYPE[model], out: OUT[model], x, y, h, vx: 0, vy: 0, w: 0, cmd: {vf: 0, vl: 0, w: 0}, lastKick: -9, wantKick: false, home: [x, y, h]});
-  const me = mk('E', 'blue', -0.35, 0, 0), ai = mk(S.opp, 'red', 0.35, 0, Math.PI);
-  const L = LVL[S.lvl]; ai.vmax *= L.sp; ai.skill = L.skill; ai.react = L.react; ai.nextThink = 0; ai.aimErr = 0; ai.goalSide = -1; ai.panic = 0;
-  G = {t: 0, clock: S.time, bots: [me, ai], me, ai, ball: {x: 0, y: 0, z: 0, vx: 0, vy: 0, inGoal: false, entering: false, out: null, outSince: 0}, score: {blue: 0, red: 0},
-    phase: 'count', phaseT: 3.0, hist: [], stats: {shots: 0, aiShots: 0}, events: []};
+  const per = cfg.slots.length / 2, seen = {blue: 0, red: 0};
+  const bots = cfg.slots.map(sl => {
+    const k = seen[sl.team]++, sx = sl.team === 'blue' ? -1 : 1;
+    const x = per > 1 ? sx * (k ? 0.62 : 0.32) : sx * 0.35, y = per > 1 ? (k ? -0.16 : 0.18) * -sx : 0;
+    const b = mk(sl.model, sl.team, x, y, sl.team === 'blue' ? 0 : Math.PI);
+    b.kind = sl.kind; b.pid = sl.id || null; b.name = sl.name || ''; b.goalSide = sl.team === 'blue' ? 1 : -1;
+    if (b.kind === 'ai') makeAI(b, cfg.lvl);
+    return b;
+  });
+  const me = bots.find(b => b.kind === 'me') || bots[0];
+  G = {t: 0, clock: cfg.time, bots, me, cfg, ball: {x: 0, y: 0, z: 0, vx: 0, vy: 0, inGoal: false, entering: false, out: null, outSince: 0}, score: {blue: 0, red: 0},
+    phase: 'count', phaseT: 3.0, hist: [], stats: {shots: 0, aiShots: 0, blue: 0, red: 0}, events: []};
 }
 function resetKickoff() { for (const b of G.bots) { [b.x, b.y, b.h] = b.home; b.vx = b.vy = b.w = 0; b.cmd = {vf: 0, vl: 0, w: 0}; } Object.assign(G.ball, {x: 0, y: 0, z: 0, vx: 0, vy: 0, inGoal: false, entering: false, out: null, outSince: 0}); }
 const toLocal = (b, x, y) => { const dx = x - b.x, dy = y - b.y, c = Math.cos(b.h), s = Math.sin(b.h); return [dx * c + dy * s, -dx * s + dy * c]; };
@@ -3869,19 +3928,20 @@ function kick(b) {
   if (G.t - b.lastKick < b.reload) return; b.lastKick = G.t; b.wantKick = false;
   const hit = inFront(b) && !G.ball.out;
   sfx('kick', hit ? 1 : 0.6);
-  if (b === G.me) G.stats.shots += hit ? 1 : 0; else G.stats.aiShots += hit ? 1 : 0;
+  if (b.team === G.me.team) G.stats.shots += hit ? 1 : 0; else G.stats.aiShots += hit ? 1 : 0; G.stats[b.team] += hit ? 1 : 0;
   if (!hit) return;
-  const [, ly] = toLocal(b, G.ball.x, G.ball.y), v = b.kick[0] + gauss() * b.kick[1], a = b.h + gauss() * (b === G.me ? 0.04 : 0.12) + ly * 2.5;
+  const [, ly] = toLocal(b, G.ball.x, G.ball.y), v = b.kick[0] + gauss() * b.kick[1], a = b.h + gauss() * (b.kind === 'ai' ? 0.12 : 0.04) + ly * 2.5;
   G.ball.vx = b.vx + v * Math.cos(a); G.ball.vy = b.vy + v * Math.sin(a);
 }
 
 // ---------- AI driver (same model as the video sim, 1v1: attacks and defends)
 function think(b) {
-  const lag = Math.round(b.react * 240), P = G.hist[Math.max(0, G.hist.length - 1 - lag)] || G.ball, gx = b.goalSide * HX, ogx = -gx, me = G.me;
-  const bx = P.x + P.vx * 0.25, by = P.y + P.vy * 0.25, dBall = Math.hypot(P.x - b.x, P.y - b.y), dMe = Math.hypot(P.x - me.x, P.y - me.y);
+  const lag = Math.round(b.react * 240), P = G.hist[Math.max(0, G.hist.length - 1 - lag)] || G.ball, gx = b.goalSide * HX, ogx = -gx;
+  const bx = P.x + P.vx * 0.25, by = P.y + P.vy * 0.25, dBall = Math.hypot(P.x - b.x, P.y - b.y);
+  let dMe = 9, mate = 9; for (const o of G.bots) { if (o === b) continue; const d = Math.hypot(P.x - o.x, P.y - o.y); if (o.team === b.team) mate = Math.min(mate, d); else dMe = Math.min(dMe, d); }
   const [lx, ly] = toLocal(b, P.x, P.y);
   let tx, ty, face, speed = b.vmax * (0.75 + 0.25 * b.skill), want = false;
-  const ownHalf = (P.x - 0) * b.goalSide < 0.15, threat = ownHalf && dMe < dBall - 0.05;
+  const ownHalf = (P.x - 0) * b.goalSide < 0.15, threat = (ownHalf && dMe < dBall - 0.05) || mate < dBall - 0.08;
   if (threat) {        // get between the ball and our goal
     const gdx = P.x - ogx, gdy = P.y, gd = Math.hypot(gdx, gdy) || 1, k = Math.min(0.32, gd * 0.55);
     tx = ogx + gdx / gd * k; ty = clamp(gdy / gd * k, -0.3, 0.3); face = Math.atan2(P.y - b.y, P.x - b.x);
@@ -3934,7 +3994,7 @@ function step(dt) {
   const ball = G.ball; G.t += dt;
   G.hist.push({x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy}); if (G.hist.length > 120) G.hist.shift();
   const playing = G.phase === 'play';
-  if (playing && G.t >= G.ai.nextThink) think(G.ai);
+  if (playing) for (const b of G.bots) if (b.kind === 'ai' && G.t >= b.nextThink) think(b);
   if (!playing) for (const b of G.bots) { b.cmd.vf *= 0.95; b.cmd.vl *= 0.95; b.cmd.w *= 0.9; }
   for (const b of G.bots) {
     const c = Math.cos(b.h), s = Math.sin(b.h), tvx = b.cmd.vf * c - b.cmd.vl * s, tvy = b.cmd.vf * s + b.cmd.vl * c;
@@ -3945,7 +4005,7 @@ function step(dt) {
     b.x += b.vx * dt; b.y += b.vy * dt; b.h = wrap(b.h + b.w * dt);
     if (b.wantKick && playing) kick(b);
   }
-  { const [a, b] = G.bots, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), m = a.rad + b.rad - 0.012;
+  for (let i = 0; i < G.bots.length; i++) for (let j = i + 1; j < G.bots.length; j++) { const a = G.bots[i], b = G.bots[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), m = a.rad + b.rad - 0.012;
     if (d < m && d > 1e-6) { const nx = dx / d, ny = dy / d, pen = m - d; a.x -= nx * pen / 2; a.y -= ny * pen / 2; b.x += nx * pen / 2; b.y += ny * pen / 2;
       const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (rv < 0) { const j = -rv * 0.6; a.vx -= nx * j; a.vy -= ny * j; b.vx += nx * j; b.vy += ny * j; if (-rv > 0.15) sfx('bump', -rv); } } }
   for (const b of G.bots) {
@@ -3972,7 +4032,7 @@ function step(dt) {
     }
     if (Math.abs(ball.x) < HX - 0.01) ball.entering = false; }
   if (!ball.inGoal && ball.entering && Math.abs(ball.x) > HX + BR * 0.3 && Math.abs(ball.y) < GY - BR * 0.6 && playing) {
-    ball.inGoal = true; const team = ball.x > 0 ? 'blue' : 'red'; G.score[team]++; G.phase = 'goal'; G.phaseT = 2.6; sfx('goal', team === 'blue' ? 1 : 0.5); banner(team === 'blue' ? tr('goal') : tr('redScores'), team === 'blue' ? tr('saqrScores') : tr('keepGoing'), team === 'blue' ? '#7aa2ff' : '#ff7a6e');
+    ball.inGoal = true; const team = ball.x > 0 ? 'blue' : 'red'; G.score[team]++; G.phase = 'goal'; G.phaseT = 2.6; goalFx(team);
   }
   if (ball.inGoal) { const gb = HX + F.goalD - BR; if (Math.abs(ball.x) > gb) { ball.x = Math.sign(ball.x) * gb; ball.vx *= -0.2; } if (Math.abs(ball.y) > GY - BR) { ball.y = Math.sign(ball.y) * (GY - BR); ball.vy *= -0.3; } }
   else {
@@ -3985,6 +4045,10 @@ function step(dt) {
   }
 }
 
+function goalFx(team) {
+  const mine = team === G.me.team, who = team === 'red' ? tr('redScores') : G.cfg.online ? tr('blueScores') : tr('saqrScores');
+  sfx('goal', mine ? 1 : 0.5); banner(mine ? tr('goal') : who, mine ? who : tr('keepGoing'), team === 'blue' ? '#7aa2ff' : '#ff7a6e');
+}
 // ================= input =================
 // Easy (screen): left stick = direction on screen, right stick = direction Saqr faces.
 // Real robot: left stick = forward/strafe of the robot, right stick x = turn (same as the gamepad firmware).
@@ -4040,17 +4104,25 @@ function applyPlayer(dt) {
     let ux = vUp.x, uy = -vUp.z, rx = vRt.x, ry = -vRt.z; const nu = Math.hypot(ux, uy) || 1, nr = Math.hypot(rx, ry) || 1; ux /= nu; uy /= nu; rx /= nr; ry /= nr;
     const vx = (ux * -i.my + rx * i.mx) * me.vmax, vy = (uy * -i.my + ry * i.mx) * me.vmax;
     vf = vx * c + vy * s; vl = -vx * s + vy * c;
+    if (!me.holo) {   // two-wheel robots: turn toward the direction you push, then drive
+      const dv = Math.hypot(vx, vy); if (dv > 0.02) { let err = wrap(Math.atan2(vy, vx) - me.h), back = false; if (Math.abs(err) > 2.2) { err = wrap(err + Math.PI); back = true; } w = clamp(err * 6, -me.wmax, me.wmax); vf = (back ? -1 : 1) * dv * Math.max(0, Math.cos(err)) ** 2; vl = 0; }
+      if (!(i.aim && i.am > 0.3) || dv > 0.02) { const m0 = Math.hypot(vf, vl); if (m0 > me.vmax) { vf *= me.vmax / m0; vl *= me.vmax / m0; } me.cmd = {vf, vl, w}; if (i.shoot) doShoot(me); return; }
+    }
     if (S.cam === 2) { if (i.aim) w = -i.ax * me.wmax * 0.8; }          // driver camera turns with the robot: right stick = turn
     else if (i.aim && i.am > 0.3) {                                  // face where the right stick points
       const tx = ux * -i.ay + rx * i.ax, ty = uy * -i.ay + ry * i.ax, err = wrap(Math.atan2(ty, tx) - me.h);
       w = Math.sign(err) * Math.min(me.wmax, Math.sqrt(2 * ALPHA * Math.abs(err)), 7 * Math.abs(err));
     }
   } else {
-    vf = -i.my * me.vmax; vl = -i.mx * me.vmax; if (i.aim) w = -i.ax * me.wmax * 0.8;
+    vf = -i.my * me.vmax; vl = -i.mx * me.vmax; if (i.aim) w = -i.ax * me.wmax * 0.8; if (!me.holo && !i.aim) { w = -i.mx * me.wmax * 0.8; vl = 0; }
   }
   const m = Math.hypot(vf, vl); if (m > me.vmax) { vf *= me.vmax / m; vl *= me.vmax / m; }
   me.cmd = {vf, vl, w};
-  if (i.shoot) { if (G.t - me.lastKick >= me.reload) try { navigator.vibrate?.(18); } catch (e) {} kick(me); }
+  if (i.shoot) doShoot(me);
+}
+function doShoot(me) {
+  if (G.t - me.lastKick >= me.reload) try { navigator.vibrate?.(18); } catch (e) {}
+  if (NET.role === 'client') NET.shoot = true; else kick(me);
 }
 // adaptive quality: if the phone can't keep up, drop resolution, then soft shadows
 const perf = {n: 0, sum: 0, tier: 0};
@@ -4066,7 +4138,7 @@ function audioInit() {
   if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; }
   if (!S.snd) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
   master = AC.createGain(); master.gain.value = 0.7; master.connect(AC.destination);
-  motors = [0, 1].map(k => { const o = AC.createOscillator(); o.type = 'sawtooth'; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400; const g = AC.createGain(); g.gain.value = 0; o.connect(f).connect(g).connect(master); o.start(); return {o, g}; });
+  motors = [0, 1, 2, 3].map(k => { const o = AC.createOscillator(); o.type = 'sawtooth'; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400; const g = AC.createGain(); g.gain.value = 0; o.connect(f).connect(g).connect(master); o.start(); return {o, g}; });
 }
 function noiseBuf(d) { const b = AC.createBuffer(1, AC.sampleRate * d, AC.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; return b; }
 function burst(d, f, q, g0, decay) { const s = AC.createBufferSource(); s.buffer = noiseBuf(d); const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; const g = AC.createGain(); const t = AC.currentTime; g.gain.setValueAtTime(g0, t); g.gain.exponentialRampToValueAtTime(0.0001, t + decay); s.connect(bp).connect(g).connect(master); s.start(); }
@@ -4082,7 +4154,7 @@ function sfx(k, v = 1) {
   else if (k === 'goal') { sfx('whistle', 1); const s = AC.createBufferSource(); s.buffer = noiseBuf(3); const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 0.6; const g = AC.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.35 * v, now + 0.35); g.gain.exponentialRampToValueAtTime(0.0001, now + 2.8); s.connect(bp).connect(g).connect(master); s.start();
     for (let i = 0; i < 90 * v; i++) setTimeout(() => AC && burst(0.02, 1500 + Math.random() * 1500, 1, 0.12 * Math.random(), 0.012), Math.random() * 2200); }
 }
-function motorsUpdate() { if (!AC) return; G.bots.forEach((b, k) => { const v = Math.hypot(b.vx, b.vy) + Math.abs(b.w) * 0.1, m = motors[k]; m.o.frequency.setTargetAtTime((k ? 90 : 115) + 600 * v, AC.currentTime, 0.05); m.g.gain.setTargetAtTime(S.snd ? Math.min(1, v / 0.45) * 0.035 : 0, AC.currentTime, 0.05); }); }
+function motorsUpdate() { if (!AC) return; G.bots.forEach((b, k) => { const v = Math.hypot(b.vx, b.vy) + Math.abs(b.w) * 0.1, m = motors[k]; if (!m) return; m.o.frequency.setTargetAtTime((k ? 90 : 115) + 600 * v, AC.currentTime, 0.05); m.g.gain.setTargetAtTime(S.snd ? Math.min(1, v / 0.45) * 0.035 : 0, AC.currentTime, 0.05); }); }
 
 // ================= rendering =================
 const canvas = $('c');
@@ -4162,7 +4234,7 @@ async function loadModel(k, prog) {
   g.scene.traverse(o => { if (o.isMesh) { o.geometry = toCreasedNormals(o.geometry, Math.PI / 5); o.castShadow = o.receiveShadow = true; } });
   return gltfCache[k] = g;
 }
-function buildRobot(k, team) {
+function buildRobot(k, team, mine) {
   const outer = new THREE.Group(), inner = new THREE.Group(); inner.rotation.x = -Math.PI / 2; inner.scale.setScalar(0.001); outer.add(inner);
   const s = gltfCache[k].scene.clone(true); inner.add(s);
   s.traverse(o => { if (o.isMesh) { const m = o.material.clone(), t = MAT[m.name]; if (t) { m.roughness = t[0]; m.metalness = t[1]; } m.envMapIntensity = 0.75; const tc = TEAMC[team][m.name]; if (tc !== undefined) m.color.setHex(tc); o.material = m; } });
@@ -4174,9 +4246,12 @@ function buildRobot(k, team) {
   if (k === 'E') for (const t of ['f', 'r']) for (const sd of ['1', '-1']) addWheel([`E_mframe_${t}${sd}`, `E_mrol_${t}${sd}`, `E_tt_${t}${sd}_coupling`], +sd, t === 'f');
   if (k === 'A' || k === 'C') for (const sd of ['1', '-1']) addWheel([`${k}_tire_${sd}`, `${k}_hub_${sd}`], +sd, true);
   for (const o of Object.values(nodes)) { o.userData.p0 = o.position.clone(); o.userData.q0 = o.quaternion.clone(); }
-  if (team === 'blue') {
-    const mm = new THREE.MeshBasicMaterial({color: 0x3d6bff, transparent: true, opacity: 0.75, depthWrite: false});
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.135, 0.147, 56), mm); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.0025; outer.add(ring);
+  if (mine || G.cfg.online) {
+    const mm = new THREE.MeshBasicMaterial({color: team === 'blue' ? 0x3d6bff : 0xff4a3d, transparent: true, opacity: mine ? 0.8 : 0.45, depthWrite: false});
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.135, mine ? 0.149 : 0.141, 56), mm); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.0025; outer.add(ring);
+  }
+  if (mine) {
+    const mm = new THREE.MeshBasicMaterial({color: team === 'blue' ? 0x3d6bff : 0xff4a3d, transparent: true, opacity: 0.8, depthWrite: false});
     const sh = new THREE.Shape(); sh.moveTo(0, 0.028); sh.lineTo(0.022, 0); sh.lineTo(-0.022, 0); sh.closePath();
     const chev = new THREE.Mesh(new THREE.ShapeGeometry(sh), mm); chev.rotation.x = -Math.PI / 2; chev.position.set(0, 0.0026, -0.15); outer.add(chev);
   }
@@ -4224,6 +4299,7 @@ function updateCam(dt) {
   if (S.cam === 1) { fov = 40; if (asp < 1) { const need = Math.max(matH / asp, matW) * 0.5 + 0.2; P = F2W(-0.06, 0, need / Math.tan(fov * Math.PI / 360)); T = F2W(-0.1, 0, 0); } else { const need = Math.max(matW / asp, matH) * 0.5 + 0.12; P = F2W(0, -0.06, need / Math.tan(fov * Math.PI / 360)); T = F2W(0, 0, 0); } }
   else if (S.cam === 2) { const me = G.me, c = Math.cos(me.h), s = Math.sin(me.h); fov = 55; P = F2W(me.x - c * 0.55, me.y - s * 0.55, 0.36); T = F2W(me.x + c * 0.45, me.y + s * 0.45, 0.02); }
   else { fov = 40; const f = fitBroadcast(asp, fov), bx = clamp(G.ball.x, -0.6, 0.6) * 0.04; P = f.P.clone(); P.x += bx; T = f.T.clone(); T.x += bx; }
+  if (S.cam !== 2 && G.me.team === 'red') { P.x = -P.x; P.z = -P.z; T.x = -T.x; T.z = -T.z; }
   const k = camInit ? 1 - Math.exp(-dt * (S.cam === 2 ? 6 : 3)) : 1; camPos.lerp(P, k); camTgt.lerp(T, k); camInit = true;
   cam.position.copy(camPos); cam.lookAt(camTgt); cam.fov = fov; cam.aspect = asp; cam.updateProjectionMatrix();
 }
@@ -4241,8 +4317,11 @@ function hud() {
 }
 function endMatch() {
   G.phase = 'end'; hud(); bannerT = 0; $('banner').style.opacity = 0; const {blue, red} = G.score; $('endScore').textContent = `${blue} – ${red}`;
-  $('endText').textContent = blue > red ? tr('win') : blue < red ? tr('lose') : tr('draw');
-  $('endStats').textContent = tr('stats')(G.stats.shots, G.stats.aiShots);
+  const my = G.score[G.me.team], th = G.score[G.me.team === 'blue' ? 'red' : 'blue'], on = !!G.cfg.online;
+  $('endText').textContent = my > th ? tr(on ? 'weWin' : 'win') : my < th ? tr(on ? 'weLose' : 'lose') : tr('draw');
+  $('endStats').textContent = on ? tr('statsT')(G.stats[G.me.team], G.stats[G.me.team === 'blue' ? 'red' : 'blue']) : tr('stats')(G.stats.shots, G.stats.aiShots);
+  $('again').style.display = on ? 'none' : ''; $('toMenu').textContent = on ? tr('toLobby') : tr('menu');
+  if (on && NET.role === 'host') { netMsg(snapshot()); netMsg({t: 'end'}); }
   $('end').style.display = 'grid'; sfx('whistle', 1);
 }
 async function start() {
@@ -4252,21 +4331,148 @@ async function start() {
   try { await loadModel('E', pr('E')); await loadModel(S.opp, pr(S.opp)); }
   catch (e) { $('load').textContent = tr('loadFail'); $('play').disabled = false; $('play').textContent = tr('play'); return; }
   $('load').textContent = '';
-  RB.forEach(R => scene.remove(R.outer)); newGame(); RB = [buildRobot('E', 'blue'), buildRobot(S.opp, 'red')];
+  if (NET.room) leaveRoom(); NET.role = null;
+  RB.forEach(R => scene.remove(R.outer)); newGame(); RB = G.bots.map(b => buildRobot(b.model, b.team, b === G.me));
+  enterMatch();
+}
+function enterMatch() {
   $('menu').style.display = 'none'; $('end').style.display = 'none'; $('shoot').style.display = 'block'; resize();
   $('camLbl').textContent = tr('cams')[S.cam]; $('bSnd').classList.toggle('off', !S.snd); document.body.classList.remove('inmenu'); hintT = 7; setHint(); $('gL').classList.remove('hide'); $('gR').classList.remove('hide');
-  audioInit();
+  audioInit(); applyLang();
   $('play').textContent = tr('play'); $('play').disabled = false; camInit = false;
 }
 $('play').onclick = start; $('again').onclick = start;
-const toMenu = () => { $('end').style.display = 'none'; $('menu').style.display = 'grid'; $('shoot').style.display = 'none'; document.body.classList.add('inmenu'); newGame(); G.phase = 'menu'; resize(); };
+const toMenu = () => { if (G && G.cfg.online && NET.room) { backToLobby(); return; } $('end').style.display = 'none'; $('menu').style.display = 'grid'; $('shoot').style.display = 'none'; document.body.classList.add('inmenu'); newGame(); G.phase = 'menu'; resize(); };
 $('toMenu').onclick = toMenu;
-$('bMenu').onclick = toMenu;
+$('bMenu').onclick = () => { if (NET.room && G.cfg.online && G.phase !== 'end') leaveRoom(); toMenu(); };
 $('bCam').onclick = () => { S.cam = (S.cam + 1) % 3; save(); $('camLbl').textContent = tr('cams')[S.cam]; };
 $('bSnd').onclick = () => { S.snd = !S.snd; save(); $('bSnd').classList.toggle('off', !S.snd); if (S.snd) audioInit(); else motors.forEach(m => m.g.gain.value = 0); };
 var setHint = () => { $('hint').textContent = matchMedia('(pointer: coarse)').matches ? (S.ctl === 'screen' ? tr('hintS') : tr('hintR')) : (S.ctl === 'screen' ? tr('hintK') : tr('hintKR')); };
 applyLang();
 addEventListener('keydown', e => { if (e.code === 'KeyC' && G) $('bCam').click(); });
+
+// ================= online rooms (the host's page runs the match, others send their sticks) =================
+function netMsg(m) { try { if (NET.ws && NET.ws.readyState === 1) NET.ws.send(typeof m === 'string' ? m : JSON.stringify(m)); } catch (e) {} }
+function netStatus(t) { $('netStatus').textContent = t || ''; }
+function connect(first) {
+  if (!/^https?:$/.test(location.protocol)) { netStatus(tr('noServer')); return; }
+  if (NET.ws && NET.ws.readyState === 1) { netMsg(first); return; }
+  if (NET.ws && NET.ws.readyState === 0) { NET.pending = first; return; }
+  netStatus(tr('connecting')); NET.pending = first;
+  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); NET.ws = ws;
+  ws.onopen = () => { netStatus(''); if (NET.pending) netMsg(NET.pending); NET.pending = null; };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } onNet(m); };
+  ws.onclose = () => { if (NET.ws !== ws) return; NET.ws = null; const was = NET.room; if (was) { const live = inMatch(); leaveRoom(); if (live) toMenu(); netStatus(tr('netErr')); } else netStatus(''); };
+}
+const inMatch = () => !!(G && G.cfg.online && G.phase !== 'menu' && G.phase !== 'end');
+function onNet(m) {
+  if (m.t === 'err') { netStatus(tr(m.e) || m.e); return; }
+  if (m.t === 'joined') { NET.id = m.id; NET.room = m.code; try { history.replaceState(null, '', '?room=' + m.code); } catch (e) {} return; }
+  if (m.t === 'lobby') { NET.lobby = m; if (!inMatch() && !(G && G.cfg.online && G.phase === 'end')) showLobby(); return; }
+  if (m.t === 'start') { startOnline(m.cfg); return; }
+  if (m.t === 'closed') { const live = inMatch() || (G && G.cfg.online); NET.room = null; leaveRoom(); if (live) toMenu(); netStatus(tr('closed')); return; }
+  if (m.t === 'in' && NET.role === 'host') { hostInput(m); return; }
+  if (m.t === 'left' && NET.role === 'host') { const b = G.bots.find(x => x.pid === m.id); if (b && b.kind === 'net') makeAI(b, G.cfg.lvl); return; }
+  if (m.t === 's' && NET.role === 'client') { NET.snap = m; NET.snapAt = performance.now(); }
+}
+function nickOk() { const n = $('nick').value.trim(); if (!n) { netStatus(tr('nameNeeded')); $('nick').focus(); return null; } S.nick = n; save(); return n; }
+$('nick').value = S.nick || '';
+$('nick').addEventListener('change', () => { S.nick = $('nick').value.trim(); save(); if (NET.room) netMsg({t: 'name', name: S.nick}); });
+$('oBot').addEventListener('click', () => { if (NET.room) netMsg({t: 'model', model: S.bot}); });
+$('mkRoom').onclick = () => { const n = nickOk(); if (n) { audioInit(); connect({t: 'create', size: S.size, name: n, model: S.bot}); } };
+$('joinRoom').onclick = () => { const n = nickOk(); if (!n) return; const c = $('code').value.trim().toUpperCase(); if (!c) { netStatus(tr('codeNeeded')); $('code').focus(); return; } audioInit(); connect({t: 'join', code: c, name: n, model: S.bot}); };
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinRoom').click(); });
+$('leaveRoom').onclick = () => leaveRoom();
+$('share').onclick = async () => { const url = location.origin + location.pathname + '?room=' + NET.room;
+  try { if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({title: tr('title'), url}); return; } await navigator.clipboard.writeText(url); netStatus(tr('copied')); } catch (e) { netStatus(url); } };
+$('startOnline').onclick = () => netMsg({t: 'start', time: S.time, lvl: S.lvl, ai: S.opp});
+function leaveRoom() {
+  if (NET.room) netMsg({t: 'leave'});
+  NET.room = null; NET.lobby = null; NET.role = null; NET.snap = null;
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  $('lobby').hidden = true; $('netStart').hidden = false;
+}
+function showLobby() {
+  S.pane = 'online'; applyLang();
+  $('end').style.display = 'none'; $('menu').style.display = 'grid'; $('shoot').style.display = 'none'; document.body.classList.add('inmenu');
+  $('netStart').hidden = true; $('lobby').hidden = false; netStatus(''); renderLobby();
+}
+function renderLobby() {
+  const L = NET.lobby; if (!L) return; const host = L.host === NET.id;
+  $('roomCode').textContent = L.code; $('slotsB').replaceChildren(); $('slotsR').replaceChildren();
+  L.slots.forEach((p, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'slot' + (p ? (p.id === NET.id ? ' me' : '') : ' empty');
+    b.textContent = p ? `${p.id === L.host ? '★ ' : ''}${p.name} · ${tr('names')[p.model]} ${p.id === NET.id ? tr('you') : ''}` : tr('empty');
+    b.disabled = !!p || L.playing; b.onclick = () => netMsg({t: 'slot', slot: i});
+    $(i % 2 ? 'slotsR' : 'slotsB').append(b);
+  });
+  $('startOnline').hidden = !host || L.playing; $('lobbyMsg').textContent = host ? tr('keepOpen') + ' ' + tr('tapSlot') : tr('waitHost') + ' ' + tr('tapSlot');
+}
+function backToLobby() { NET.role = null; NET.snap = null; RB.forEach(R => scene.remove(R.outer)); RB = []; newGame(); G.phase = 'menu'; showLobby(); }
+async function startOnline(cfg) {
+  const host = cfg.host === NET.id;
+  const slots = cfg.slots.map(sl => ({...sl, kind: sl.id === NET.id ? 'me' : sl.id ? (host ? 'net' : 'view') : (host ? 'ai' : 'view')}));
+  $('menu').style.display = 'grid';
+  const pr = k => (g, t) => { $('load').textContent = tr('loadM')(tr('names')[k], t ? Math.round(g / t * 100) + '%' : ''); };
+  try { for (const k of new Set(slots.map(s => s.model))) await loadModel(k, pr(k)); } catch (e) { $('load').textContent = tr('loadFail'); return; }
+  $('load').textContent = '';
+  NET.role = host ? 'host' : 'client'; NET.snap = null; NET.applied = null; NET.sendT = 0; NET.endShown = false;
+  RB.forEach(R => scene.remove(R.outer)); newGame({slots, lvl: cfg.lvl, time: cfg.time, online: true});
+  RB = G.bots.map(b => buildRobot(b.model, b.team, b === G.me));
+  enterMatch();
+}
+function hostInput(m) {
+  const b = G.bots.find(x => x.pid === m.id); if (!b || b.kind !== 'net' || !Array.isArray(m.c)) return;
+  b.inT = G.t; if (G.phase !== 'play') return;
+  let [vf, vl, w] = m.c.map(v => +v || 0); const mm = Math.hypot(vf, vl); if (mm > b.vmax) { vf *= b.vmax / mm; vl *= b.vmax / mm; }
+  b.cmd = {vf, vl: b.holo ? vl : 0, w: clamp(w, -b.wmax, b.wmax)}; if (m.k) kick(b);
+}
+const r4 = v => Math.round(v * 1e4) / 1e4;
+function snapshot() {
+  const B = G.ball;
+  return {t: 's', T: r4(G.t), ph: G.phase, pt: r4(G.phaseT), c: r4(G.clock), sc: [G.score.blue, G.score.red], st: [G.stats.blue, G.stats.red],
+    b: [r4(B.x), r4(B.y), r4(B.z || 0), r4(B.vx), r4(B.vy)], bo: B.out ? [r4(B.out.t0), r4(B.out.from[0]), r4(B.out.from[1]), B.out.to[0], B.out.to[1]] : 0,
+    rl: G.refLeave ? [r4(G.refLeave.t0), G.refLeave.at[0], G.refLeave.at[1]] : 0,
+    r: G.bots.map(b => [r4(b.x), r4(b.y), r4(b.h), r4(b.vx), r4(b.vy), r4(b.w), r4(b.lastKick)])};
+}
+function netHostTick(dt) {
+  for (const b of G.bots) if (b.kind === 'net' && G.t - (b.inT ?? -9) > 0.6) b.cmd = {vf: 0, vl: 0, w: 0};
+  NET.sendT += dt; if (NET.sendT >= 1 / 30) { NET.sendT = 0; netMsg(snapshot()); }
+}
+function countBanner() { const n = Math.ceil(G.phaseT); if (n !== G.lastN) { G.lastN = n; if (n > 0) banner(String(n), tr('ready'), '#fff'); } }
+function netClient(dt) {   // show the host's match: follow its state, predict your own robot so it answers at once
+  const me = G.me, B = G.ball;
+  G.t += dt; if (G.phase === 'count' || G.phase === 'goal') G.phaseT -= dt; if (G.phase === 'play') G.clock = Math.max(0, G.clock - dt);
+  if (G.phase === 'count') countBanner();
+  NET.inT += dt; if (NET.inT >= 1 / 30 || NET.shoot) { NET.inT = 0; netMsg({t: 'in', c: [r4(me.cmd.vf), r4(me.cmd.vl), r4(me.cmd.w)], k: NET.shoot ? 1 : 0}); NET.shoot = false; }
+  { const c = Math.cos(me.h), s = Math.sin(me.h), tvx = me.cmd.vf * c - me.cmd.vl * s, tvy = me.cmd.vf * s + me.cmd.vl * c, dvx = tvx - me.vx, dvy = tvy - me.vy, dv = Math.hypot(dvx, dvy), m = me.acc * dt;
+    if (dv > m) { me.vx += dvx / dv * m; me.vy += dvy / dv * m; } else { me.vx = tvx; me.vy = tvy; }
+    me.w += clamp(me.cmd.w - me.w, -18 * dt, 18 * dt); if (!me.holo) { const vf = me.vx * c + me.vy * s; me.vx = vf * c; me.vy = vf * s; } }
+  for (const b of G.bots) { b.x += b.vx * dt; b.y += b.vy * dt; b.h = wrap(b.h + b.w * dt); if (b.hasT) { b.tx += (b === me ? b.svx : b.vx) * dt; b.ty += (b === me ? b.svy : b.vy) * dt; b.th = wrap(b.th + (b === me ? b.sw : b.w) * dt); } }
+  if (!B.out) { B.x += B.vx * dt; B.y += B.vy * dt; if (B.hasT) { B.tx += B.vx * dt; B.ty += B.vy * dt; } }
+  const s = NET.snap;
+  if (s && s !== NET.applied) {
+    NET.applied = s; const age = Math.min(0.25, (performance.now() - NET.snapAt) / 1000 + 0.04), T = s.T + age;
+    if (Math.abs(T - G.t) > 0.25) G.t = T; else G.t += (T - G.t) * 0.3;
+    const prev = G.phase; G.phase = s.ph; G.phaseT = s.pt; G.clock = s.c; G.stats.blue = s.st[0]; G.stats.red = s.st[1];
+    if (s.sc[0] !== G.score.blue || s.sc[1] !== G.score.red) { const team = s.sc[0] > G.score.blue ? 'blue' : 'red'; G.score.blue = s.sc[0]; G.score.red = s.sc[1]; goalFx(team); }
+    if (prev === 'count' && s.ph === 'play') { banner(tr('go'), '', '#9dffb0'); sfx('whistle', 1); }
+    if (s.ph === 'goal' && prev !== 'goal') G.lastN = null;
+    s.r.forEach((a, i) => { const b = G.bots[i]; if (!b) return;
+      if (a[6] > b.lastKick + 0.01 && b.lastKick > -5) sfx('kick', 1); b.lastKick = a[6];
+      b.tx = a[0] + a[3] * age; b.ty = a[1] + a[4] * age; b.th = wrap(a[2] + a[5] * age); b.hasT = true;
+      if (b === me) { b.svx = a[3]; b.svy = a[4]; b.sw = a[5]; } else { b.vx = a[3]; b.vy = a[4]; b.w = a[5]; } });
+    if (s.bo && !B.out) sfx('whistle', 0.4);
+    B.out = s.bo ? {t0: s.bo[0], from: [s.bo[1], s.bo[2]], to: [s.bo[3], s.bo[4]]} : null; G.refLeave = s.rl ? {t0: s.rl[0], at: [s.rl[1], s.rl[2]]} : null;
+    B.vx = s.b[3]; B.vy = s.b[4]; B.z = s.b[2]; B.tx = s.b[0] + (B.out ? 0 : s.b[3] * age); B.ty = s.b[1] + (B.out ? 0 : s.b[4] * age); B.hasT = true;
+    if (s.ph === 'end' && !NET.endShown) { NET.endShown = true; endMatch(); return; }
+  }
+  const kO = 1 - Math.exp(-dt * 14), kM = 1 - Math.exp(-dt * 5);
+  for (const b of G.bots) { if (!b.hasT) continue; const k = b === me ? kM : kO, ex = b.tx - b.x, ey = b.ty - b.y;
+    if (Math.hypot(ex, ey) > 0.2) { b.x = b.tx; b.y = b.ty; b.h = b.th; } else { b.x += ex * k; b.y += ey * k; b.h = wrap(b.h + wrap(b.th - b.h) * k); } }
+  if (B.hasT) { const ex = B.tx - B.x, ey = B.ty - B.y; if (B.out || Math.hypot(ex, ey) > 0.15) { B.x = B.tx; B.y = B.ty; } else { const k = 1 - Math.exp(-dt * 16); B.x += ex * k; B.y += ey * k; } }
+}
+{ const q = new URLSearchParams(location.search).get('room'); if (q) { S.pane = 'online'; $('code').value = q.toUpperCase().slice(0, 4); applyLang(); } }
 
 // preload Saqr in the background so Play is quick
 loadModel('E', (g, t) => { $('load').textContent = tr('loadM')(tr('names').E, t ? Math.round(g / t * 100) + '%' : ''); }).then(() => { ready = true; $('load').textContent = ''; $('play').disabled = false; $('play').textContent = tr('play'); }).catch(() => { $('load').textContent = tr('loadFail'); });
@@ -4279,11 +4485,15 @@ r.setAnimationLoop(now => {
   if (G) {
     if (G.phase !== 'menu' && G.phase !== 'end') {
       applyPlayer(dt); perfCheck(dt);
+      if (NET.role === 'client') { netClient(dt); motorsUpdate(); hud(); }
+      else {
       acc += dt; while (acc >= 1 / 240) { step(1 / 240); acc -= 1 / 240; }
       if (G.phase === 'play') { G.clock -= dt; if (G.clock <= 0) { G.clock = 0; endMatch(); } }
-      else if (G.phase === 'count') { G.phaseT -= dt; const n = Math.ceil(G.phaseT); if (n !== G.lastN) { G.lastN = n; if (n > 0) banner(String(n), tr('ready'), '#fff'); } if (G.phaseT <= 0) { G.phase = 'play'; banner(tr('go'), '', '#9dffb0'); sfx('whistle', 1); } }
+      else if (G.phase === 'count') { G.phaseT -= dt; countBanner(); if (G.phaseT <= 0) { G.phase = 'play'; banner(tr('go'), '', '#9dffb0'); sfx('whistle', 1); } }
       else if (G.phase === 'goal') { G.phaseT -= dt; if (G.phaseT <= 0) { resetKickoff(); G.phase = 'count'; G.phaseT = 2.0; G.lastN = null; } }
+      if (NET.role === 'host' && G.phase !== 'end') netHostTick(dt);
       motorsUpdate(); hud();
+      }
     }
     drawRobots(dt);
     drawArm(); const b = G.ball, prev = ballM.position.clone(); ballM.position.copy(F2W(b.x, b.y, BR + (b.z || 0)));
@@ -4296,7 +4506,7 @@ r.setAnimationLoop(now => {
   r.render(scene, cam);
 });
 window.claude?.hot?.snapshot?.(() => ({settings: S}));
-window.__sim = {get G() { return G; }, start, advance(sec) {   // test hook: run the game without drawing
+window.__sim = {get G() { return G; }, get NET() { return NET; }, start, advance(sec) {   // test hook: run the game without drawing
   for (let k = 0; k < Math.round(sec * 60); k++) { applyPlayer(1 / 60); for (let j = 0; j < 4; j++) step(1 / 240);
     if (G.phase === 'play') { G.clock -= 1 / 60; if (G.clock <= 0) { G.clock = 0; endMatch(); return; } } else if (G.phase === 'count') { G.phaseT -= 1 / 60; if (G.phaseT <= 0) G.phase = 'play'; } else if (G.phase === 'goal') { G.phaseT -= 1 / 60; if (G.phaseT <= 0) { resetKickoff(); G.phase = 'count'; G.phaseT = 2; } } } }};
 }
