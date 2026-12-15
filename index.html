@@ -3838,7 +3838,7 @@ const TXT = {
     goal: 'GOAL!', saqrScores: 'Saqr scores', redScores: 'RED scores', keepGoing: 'keep going', ready: 'get ready', go: 'GO', win: 'Saqr wins!', lose: 'Red wins this time', draw: 'Draw',
     stats: (a, b) => `Shots on the ball: you ${a} · opponent ${b}`, cams: ['Broadcast', 'Top', 'Driver'],
     hintS: 'Left: move · Right: point where to face', hintR: 'Left: drive · Right: turn', hintK: 'WASD move · Q/E turn · Space shoot · C camera', hintKR: 'W/S forward · A/D strafe · Q/E turn · Space shoot',
-    loadM: (n, p) => `Loading ${n} ${p}`, loadFail: 'Could not load the robot models. Refresh to try again.', names: {E: 'Saqr', A: 'Bulldozer', B: 'Arrow', C: 'Hawk'}, E: 'Saqr',
+    loadM: (n, p) => `Loading ${n} ${p}`, loadFail: 'Could not load the robot models. Refresh to try again.', names: {E: 'Saqr', A: 'Bulldozer', B: 'Arrow', C: 'Hawk'}, E: 'Saqr', golden: 'Golden goal', goldenSub: 'Next goal wins', goldenClock: 'GOLDEN',
     vsAi: 'vs Computer', online: 'Online', nick: 'Name', robot: 'Robot', size: 'Mode', s2: '1 v 1', s4: '2 v 2', mk: 'Create room', join: 'Join', codePh: 'Room code',
     room: 'Room', share: 'Copy link', copied: 'Link copied', start: 'Start match', leave: 'Leave room', waitHost: 'Waiting for the host to start…', empty: 'Empty · computer plays',
     you: '(you)', blueT: 'Blue', redT: 'Red', connecting: 'Connecting…', noServer: 'Online play works from the website link only.', netErr: 'Connection lost. Try again.',
@@ -3852,7 +3852,7 @@ const TXT = {
     goal: 'قووول!', saqrScores: 'صقر سجّل', redScores: 'الأحمر سجّل', keepGoing: 'كمّل', ready: 'استعد', go: 'انطلق', win: 'فاز صقر!', lose: 'فاز الأحمر هالمرة', draw: 'تعادل',
     stats: (a, b) => `الشوتات على الكورة: أنت ${a} · الخصم ${b}`, cams: ['بث', 'من فوق', 'سائق'],
     hintS: 'اليسار: حركة · اليمين: وجّه صقر', hintR: 'اليسار: قيادة · اليمين: لف', hintK: 'WASD حركة · Q/E لف · المسافة شوت · C الكاميرا', hintKR: 'W/S قدام وورا · A/D جنب · Q/E لف · المسافة شوت',
-    loadM: (n, p) => `تحميل ${n} ${p}`, loadFail: 'ما قدرنا نحمّل الروبوتات. حدّث الصفحة وجرب مرة ثانية.', names: {E: 'صقر', A: 'البلدوزر', B: 'السهم', C: 'الشاهين'}, E: 'صقر',
+    loadM: (n, p) => `تحميل ${n} ${p}`, loadFail: 'ما قدرنا نحمّل الروبوتات. حدّث الصفحة وجرب مرة ثانية.', names: {E: 'صقر', A: 'البلدوزر', B: 'السهم', C: 'الشاهين'}, E: 'صقر', golden: 'هدف ذهبي', goldenSub: 'أول هدف يفوز', goldenClock: 'ذهبي',
     vsAi: 'ضد الكمبيوتر', online: 'أونلاين', nick: 'اسمك', robot: 'روبوتك', size: 'النوع', s2: '1 ضد 1', s4: '2 ضد 2', mk: 'إنشاء غرفة', join: 'دخول', codePh: 'رمز الغرفة',
     room: 'الغرفة', share: 'نسخ الرابط', copied: 'تم نسخ الرابط', start: 'ابدأ المباراة', leave: 'اطلع من الغرفة', waitHost: 'بانتظار صاحب الغرفة يبدأ…', empty: 'فاضي · يلعب الكمبيوتر',
     you: '(أنت)', blueT: 'الأزرق', redT: 'الأحمر', connecting: 'جاري الاتصال…', noServer: 'اللعب أونلاين يشتغل من رابط الموقع بس.', netErr: 'انقطع الاتصال، جرّب مرة ثانية.',
@@ -4311,9 +4311,14 @@ let bannerT = 0, hintT = 0;
 function banner(txt, sub, col) { const b = $('banner'); b.innerHTML = ''; b.append(txt); const sm = document.createElement('small'); sm.textContent = sub || ''; b.append(sm); b.style.color = col || '#fff'; b.style.opacity = 1; bannerT = 1.6; }
 const fmt = s => { s = Math.max(0, Math.ceil(s)); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
 function hud() {
-  $('score').textContent = `${G.score.blue} – ${G.score.red}`; $('clock').textContent = fmt(G.clock);
+  $('score').textContent = `${G.score.blue} – ${G.score.red}`; $('clock').textContent = G.golden ? tr('goldenClock') : fmt(G.clock); $('clock').style.color = G.golden ? 'var(--yel)' : '';
   const rel = clamp((G.t - G.me.lastKick) / G.me.reload, 0, 1); $('ring').style.strokeDashoffset = String(314 * (1 - rel));
   $('shoot').style.opacity = rel >= 1 ? 1 : 0.6;
+}
+function clockOut() {   // full time: a draw goes to a golden goal, the next goal wins
+  G.clock = 0;
+  if (G.score.blue !== G.score.red) { endMatch(); return; }
+  G.golden = true; banner(tr('golden'), tr('goldenSub'), '#f2c200'); sfx('whistle', 1);
 }
 function endMatch() {
   G.phase = 'end'; hud(); bannerT = 0; $('banner').style.opacity = 0; const {blue, red} = G.score; $('endScore').textContent = `${blue} – ${red}`;
@@ -4430,7 +4435,7 @@ function hostInput(m) {
 const r4 = v => Math.round(v * 1e4) / 1e4;
 function snapshot() {
   const B = G.ball;
-  return {t: 's', T: r4(G.t), ph: G.phase, pt: r4(G.phaseT), c: r4(G.clock), sc: [G.score.blue, G.score.red], st: [G.stats.blue, G.stats.red],
+  return {t: 's', T: r4(G.t), gg: G.golden ? 1 : 0, ph: G.phase, pt: r4(G.phaseT), c: r4(G.clock), sc: [G.score.blue, G.score.red], st: [G.stats.blue, G.stats.red],
     b: [r4(B.x), r4(B.y), r4(B.z || 0), r4(B.vx), r4(B.vy)], bo: B.out ? [r4(B.out.t0), r4(B.out.from[0]), r4(B.out.from[1]), B.out.to[0], B.out.to[1]] : 0,
     rl: G.refLeave ? [r4(G.refLeave.t0), G.refLeave.at[0], G.refLeave.at[1]] : 0,
     r: G.bots.map(b => [r4(b.x), r4(b.y), r4(b.h), r4(b.vx), r4(b.vy), r4(b.w), r4(b.lastKick)])};
@@ -4442,7 +4447,7 @@ function netHostTick(dt) {
 function countBanner() { const n = Math.ceil(G.phaseT); if (n !== G.lastN) { G.lastN = n; if (n > 0) banner(String(n), tr('ready'), '#fff'); } }
 function netClient(dt) {   // show the host's match: follow its state, predict your own robot so it answers at once
   const me = G.me, B = G.ball;
-  G.t += dt; if (G.phase === 'count' || G.phase === 'goal') G.phaseT -= dt; if (G.phase === 'play') G.clock = Math.max(0, G.clock - dt);
+  G.t += dt; if (G.phase === 'count' || G.phase === 'goal') G.phaseT -= dt; if (G.phase === 'play' && !G.golden) G.clock = Math.max(0, G.clock - dt);
   if (G.phase === 'count') countBanner();
   NET.inT += dt; if (NET.inT >= 1 / 30 || NET.shoot) { NET.inT = 0; netMsg({t: 'in', c: [r4(me.cmd.vf), r4(me.cmd.vl), r4(me.cmd.w)], k: NET.shoot ? 1 : 0}); NET.shoot = false; }
   { const c = Math.cos(me.h), s = Math.sin(me.h), tvx = me.cmd.vf * c - me.cmd.vl * s, tvy = me.cmd.vf * s + me.cmd.vl * c, dvx = tvx - me.vx, dvy = tvy - me.vy, dv = Math.hypot(dvx, dvy), m = me.acc * dt;
@@ -4456,6 +4461,7 @@ function netClient(dt) {   // show the host's match: follow its state, predict y
     if (Math.abs(T - G.t) > 0.25) G.t = T; else G.t += (T - G.t) * 0.3;
     const prev = G.phase; G.phase = s.ph; G.phaseT = s.pt; G.clock = s.c; G.stats.blue = s.st[0]; G.stats.red = s.st[1];
     if (s.sc[0] !== G.score.blue || s.sc[1] !== G.score.red) { const team = s.sc[0] > G.score.blue ? 'blue' : 'red'; G.score.blue = s.sc[0]; G.score.red = s.sc[1]; goalFx(team); }
+    if (s.gg && !G.golden) { G.golden = true; banner(tr('golden'), tr('goldenSub'), '#f2c200'); sfx('whistle', 1); }
     if (prev === 'count' && s.ph === 'play') { banner(tr('go'), '', '#9dffb0'); sfx('whistle', 1); }
     if (s.ph === 'goal' && prev !== 'goal') G.lastN = null;
     s.r.forEach((a, i) => { const b = G.bots[i]; if (!b) return;
@@ -4488,9 +4494,9 @@ r.setAnimationLoop(now => {
       if (NET.role === 'client') { netClient(dt); motorsUpdate(); hud(); }
       else {
       acc += dt; while (acc >= 1 / 240) { step(1 / 240); acc -= 1 / 240; }
-      if (G.phase === 'play') { G.clock -= dt; if (G.clock <= 0) { G.clock = 0; endMatch(); } }
+      if (G.phase === 'play') { if (!G.golden) { G.clock -= dt; if (G.clock <= 0) clockOut(); } }
       else if (G.phase === 'count') { G.phaseT -= dt; countBanner(); if (G.phaseT <= 0) { G.phase = 'play'; banner(tr('go'), '', '#9dffb0'); sfx('whistle', 1); } }
-      else if (G.phase === 'goal') { G.phaseT -= dt; if (G.phaseT <= 0) { resetKickoff(); G.phase = 'count'; G.phaseT = 2.0; G.lastN = null; } }
+      else if (G.phase === 'goal') { G.phaseT -= dt; if (G.phaseT <= 0) { if (G.golden) endMatch(); else { resetKickoff(); G.phase = 'count'; G.phaseT = 2.0; G.lastN = null; } } }
       if (NET.role === 'host' && G.phase !== 'end') netHostTick(dt);
       motorsUpdate(); hud();
       }
@@ -4508,7 +4514,7 @@ r.setAnimationLoop(now => {
 window.claude?.hot?.snapshot?.(() => ({settings: S}));
 window.__sim = {get G() { return G; }, get NET() { return NET; }, start, advance(sec) {   // test hook: run the game without drawing
   for (let k = 0; k < Math.round(sec * 60); k++) { applyPlayer(1 / 60); for (let j = 0; j < 4; j++) step(1 / 240);
-    if (G.phase === 'play') { G.clock -= 1 / 60; if (G.clock <= 0) { G.clock = 0; endMatch(); return; } } else if (G.phase === 'count') { G.phaseT -= 1 / 60; if (G.phaseT <= 0) G.phase = 'play'; } else if (G.phase === 'goal') { G.phaseT -= 1 / 60; if (G.phaseT <= 0) { resetKickoff(); G.phase = 'count'; G.phaseT = 2; } } } }};
+    if (G.phase === 'play') { if (!G.golden) { G.clock -= 1 / 60; if (G.clock <= 0) { clockOut(); if (G.phase === 'end') return; } } } else if (G.phase === 'count') { G.phaseT -= 1 / 60; if (G.phaseT <= 0) G.phase = 'play'; } else if (G.phase === 'goal') { G.phaseT -= 1 / 60; if (G.phaseT <= 0) { if (G.golden) { endMatch(); return; } resetKickoff(); G.phase = 'count'; G.phaseT = 2; } } } }};
 }
 </script>
 </body>
